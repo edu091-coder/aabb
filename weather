@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공장 날씨 현황판</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface2: #f0f2f5;
+    --border: #e2e5ea;
+    --border2: #cdd2da;
+    --text1: #1a1d23;
+    --text2: #4a5060;
+    --text3: #8a91a0;
+    --blue: #1a6fd4;
+    --blue-bg: #e8f0fc;
+    --blue-text: #1a4fa0;
+    --red-bg: #fce8e8;
+    --red-text: #a01a1a;
+    --green: #1a8c5a;
+    --green-bg: #e8f5ee;
+    --green-text: #0f6040;
+    --amber-bg: #fdf3e3;
+    --amber-text: #8a5a0a;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.04);
+    --shadow-hover: 0 2px 8px rgba(0,0,0,.10), 0 8px 24px rgba(0,0,0,.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; color: var(--text1); min-height: 100vh; }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px; position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; background: var(--blue); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 18px; height: 18px; fill: #fff; }
+  .logo-title { font-size: 15px; font-weight: 600; color: var(--text1); letter-spacing: -0.3px; }
+  .logo-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .live-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--green-bg); border-radius: 999px;
+    padding: 4px 12px; font-size: 12px; color: var(--green-text); font-weight: 500;
+  }
+  .live-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; animation: blink 1.8s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+  .last-update { font-size: 11px; color: var(--text3); }
+  .btn-icon { width: 34px; height: 34px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s; }
+  .btn-icon:hover { background: var(--surface2); }
+  .btn-icon svg { width: 16px; height: 16px; stroke: var(--text2); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── MAIN ── */
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 20px 60px; }
+
+  /* ── CONTROLS ── */
+  .controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px; }
+  .tab { font-size: 13px; padding: 5px 16px; border-radius: 5px; border: none; background: transparent; color: var(--text2); cursor: pointer; font-weight: 500; transition: all .15s; white-space: nowrap; }
+  .tab.active { background: var(--blue); color: #fff; }
+  .right-controls { display: flex; align-items: center; gap: 8px; }
+  select.interval-sel {
+    font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text2); cursor: pointer; outline: none;
+  }
+  .btn-refresh {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500;
+    padding: 6px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text2); cursor: pointer; transition: background .15s;
+  }
+  .btn-refresh:hover { background: var(--surface2); }
+  .btn-refresh svg { width: 14px; height: 14px; stroke: var(--text2); fill: none; stroke-width: 2.2; stroke-linecap: round; }
+
+  /* ── PROGRESS ── */
+  .progress-wrap { height: 2px; background: var(--border); border-radius: 1px; margin-bottom: 16px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--blue); border-radius: 1px; transition: width 1s linear; width: 0%; }
+
+  /* ── SUMMARY ── */
+  .summary { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .s-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; }
+  .s-label { font-size: 11px; color: var(--text3); }
+  .s-val { font-size: 16px; font-weight: 600; color: var(--text1); }
+  .s-rain { background: var(--blue-bg); }
+  .s-rain .s-label { color: var(--blue-text); }
+  .s-rain .s-val { font-size: 13px; color: var(--blue-text); font-weight: 500; }
+
+  /* ── GRID ── */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px; cursor: pointer; transition: box-shadow .2s, border-color .2s;
+  }
+  .card:hover { box-shadow: var(--shadow-hover); border-color: var(--border2); }
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 3px; }
+  .card-num { font-size: 10px; color: var(--text3); font-weight: 500; }
+  .region-tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+  .tag-수도권 { background: var(--blue-bg); color: var(--blue-text); }
+  .tag-영남권 { background: var(--red-bg); color: var(--red-text); }
+  .tag-중부권 { background: var(--green-bg); color: var(--green-text); }
+  .card-name { font-size: 15px; font-weight: 600; color: var(--text1); margin-bottom: 12px; letter-spacing: -0.3px; }
+  .card-main { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .card-icon { width: 44px; height: 44px; object-fit: contain; }
+  .card-icon-fb { font-size: 34px; line-height: 1; }
+  .card-temp { font-size: 28px; font-weight: 700; color: var(--text1); letter-spacing: -1px; line-height: 1; }
+  .card-temp span { font-size: 16px; font-weight: 400; color: var(--text2); }
+  .card-desc { font-size: 12px; color: var(--text2); margin-bottom: 10px; }
+  .card-meta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .meta-it { font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 3px; }
+  .meta-it svg { width: 12px; height: 12px; stroke: var(--text3); fill: none; stroke-width: 2; stroke-linecap: round; }
+  .card-hist-btn {
+    margin-top: 10px; width: 100%; font-size: 11px; padding: 5px 0; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--surface2); color: var(--text2); cursor: pointer;
+    font-weight: 500; transition: background .15s;
+  }
+  .card-hist-btn:hover { background: var(--border); }
+  .loading-state { display: flex; flex-direction: column; align-items: center; padding: 60px 0; gap: 14px; }
+  .spinner { width: 28px; height: 28px; border: 2.5px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .err-msg { text-align: center; padding: 48px 0; font-size: 14px; color: var(--text3); }
+
+  /* ── MODAL ── */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 200;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .modal-backdrop.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border-radius: 14px; width: 100%; max-width: 680px;
+    max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.18);
+    transform: translateY(20px); transition: transform .25s;
+  }
+  .modal-backdrop.open .modal { transform: translateY(0); }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 10;
+  }
+  .modal-title-area h3 { font-size: 17px; font-weight: 600; color: var(--text1); }
+  .modal-title-area p { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .modal-close { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .modal-close svg { width: 16px; height: 16px; stroke: var(--text2); fill: none; stroke-width: 2; stroke-linecap: round; }
+  .modal-body { padding: 20px 24px; }
+
+  /* date range picker */
+  .date-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+  .date-row label { font-size: 12px; color: var(--text2); font-weight: 500; white-space: nowrap; }
+  .date-row input[type=date] {
+    font-size: 13px; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text1); outline: none; cursor: pointer;
+  }
+  .date-row input[type=date]:focus { border-color: var(--blue); }
+  .btn-search {
+    font-size: 13px; font-weight: 600; padding: 7px 20px; background: var(--blue); color: #fff;
+    border: none; border-radius: var(--radius-sm); cursor: pointer; transition: opacity .15s;
+  }
+  .btn-search:hover { opacity: .88; }
+  .quick-dates { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+  .qd-btn {
+    font-size: 11px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface2); color: var(--text2); cursor: pointer; transition: all .15s;
+  }
+  .qd-btn:hover, .qd-btn.sel { background: var(--blue-bg); color: var(--blue-text); border-color: #a0bce8; }
+
+  /* chart area */
+  .chart-wrap { width: 100%; height: 240px; position: relative; margin-bottom: 20px; }
+  canvas#hist-chart { width: 100% !important; height: 240px !important; }
+  .chart-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* table */
+  .hist-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  table.hist-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .hist-table th { background: var(--surface2); padding: 8px 12px; text-align: left; color: var(--text2); font-weight: 600; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .hist-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--text1); white-space: nowrap; }
+  .hist-table tr:last-child td { border-bottom: none; }
+  .hist-table tr:hover td { background: var(--surface2); }
+  .kma-icon { width: 24px; height: 24px; object-fit: contain; }
+  .kma-icon-fb { font-size: 18px; }
+
+  /* pagination */
+  .paging { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; }
+  .page-btn {
+    font-size: 12px; min-width: 30px; height: 30px; padding: 0 8px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--surface); color: var(--text2); cursor: pointer;
+  }
+  .page-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .page-btn:disabled { opacity: .35; cursor: default; }
+
+  /* responsive */
+  @media (max-width: 600px) {
+    header { padding: 0 14px; }
+    main { padding: 14px 12px 40px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .modal { border-radius: 12px 12px 0 0; }
+    .modal-backdrop { align-items: flex-end; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M2 20h20M4 20V10l4-4h8l4 4v10M9 20v-6h6v6"/></svg>
+    </div>
+    <div>
+      <div class="logo-title">공장 날씨 현황판</div>
+      <div class="logo-sub">17개 사업장 실시간 기상 모니터링</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-pill"><span class="live-dot"></span><span id="live-label">실시간</span></div>
+    <span class="last-update" id="last-update-txt">—</span>
+    <button class="btn-icon" title="새로고침" onclick="loadAll(true)">
+      <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+  <div class="controls">
+    <div class="tabs">
+      <button class="tab active" onclick="setTab('전체',this)">전체 <span id="cnt-전체" style="opacity:.6;font-size:11px">(17)</span></button>
+      <button class="tab" onclick="setTab('수도권',this)">수도권 <span style="opacity:.6;font-size:11px">(4)</span></button>
+      <button class="tab" onclick="setTab('영남권',this)">영남권 <span style="opacity:.6;font-size:11px">(8)</span></button>
+      <button class="tab" onclick="setTab('중부권',this)">중부권 <span style="opacity:.6;font-size:11px">(5)</span></button>
+    </div>
+    <div class="right-controls">
+      <select class="interval-sel" id="interval-sel" onchange="changeInterval()">
+        <option value="60">1분 자동 갱신</option>
+        <option value="300" selected>5분 자동 갱신</option>
+        <option value="600">10분 자동 갱신</option>
+        <option value="1800">30분 자동 갱신</option>
+        <option value="0">수동 갱신</option>
+      </select>
+      <button class="btn-refresh" onclick="loadAll(true)">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        새로고침
+      </button>
+    </div>
+  </div>
+
+  <div class="progress-wrap"><div class="progress-fill" id="prog-fill"></div></div>
+
+  <div class="summary" id="summary-area" style="display:none">
+    <div class="s-card"><div class="s-label">최고 기온</div><div class="s-val" id="s-max">—</div></div>
+    <div class="s-card"><div class="s-label">최저 기온</div><div class="s-val" id="s-min">—</div></div>
+    <div class="s-card"><div class="s-label">평균 기온</div><div class="s-val" id="s-avg">—</div></div>
+    <div class="s-card s-rain" id="s-rain-card" style="display:none">
+      <div class="s-label">⚠ 강수 발생 공장</div>
+      <div class="s-val" id="s-rain-val">—</div>
+    </div>
+  </div>
+
+  <div id="grid-area">
+    <div class="loading-state"><div class="spinner"></div><p style="font-size:13px;color:var(--text3)">날씨 정보를 불러오는 중...</p></div>
+  </div>
+</main>
+
+<!-- MODAL: 과거 날씨 -->
+<div class="modal-backdrop" id="hist-modal" onclick="closeModal(event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <div class="modal-title-area">
+        <h3 id="modal-title">— 과거 날씨</h3>
+        <p id="modal-sub">날짜 범위를 선택하여 조회하세요</p>
+      </div>
+      <button class="modal-close" onclick="closeModal()" title="닫기">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="date-row">
+        <label>시작일</label>
+        <input type="date" id="date-from">
+        <label>종료일</label>
+        <input type="date" id="date-to">
+        <button class="btn-search" onclick="fetchHistory()">조회</button>
+      </div>
+      <div class="quick-dates">
+        <button class="qd-btn" onclick="setQuick(7,this)">최근 7일</button>
+        <button class="qd-btn" onclick="setQuick(14,this)">최근 14일</button>
+        <button class="qd-btn" onclick="setQuick(30,this)">최근 30일</button>
+        <button class="qd-btn" onclick="setQuick(90,this)">최근 3개월</button>
+        <button class="qd-btn" onclick="setQuick(180,this)">최근 6개월</button>
+      </div>
+      <div id="hist-result">
+        <p style="text-align:center;color:var(--text3);font-size:13px;padding:24px 0">날짜를 선택 후 조회 버튼을 눌러주세요.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+/* ── DATA ── */
+const FACTORIES = [
+  {id:1,name:'안양',lat:37.3943,lon:126.9568,region:'수도권'},
+  {id:2,name:'인천',lat:37.4563,lon:126.7052,region:'수도권'},
+  {id:3,name:'파주',lat:37.7602,lon:126.7800,region:'수도권'},
+  {id:4,name:'김포',lat:37.6152,lon:126.7159,region:'수도권'},
+  {id:5,name:'부산',lat:35.1796,lon:129.0756,region:'영남권'},
+  {id:6,name:'서부산',lat:35.1500,lon:128.9800,region:'영남권'},
+  {id:7,name:'김해',lat:35.2342,lon:128.8811,region:'영남권'},
+  {id:8,name:'정관',lat:35.3200,lon:129.2200,region:'영남권'},
+  {id:9,name:'양산',lat:35.3350,lon:129.0370,region:'영남권'},
+  {id:10,name:'창원',lat:35.2280,lon:128.6811,region:'영남권'},
+  {id:11,name:'대구',lat:35.8714,lon:128.6014,region:'영남권'},
+  {id:12,name:'울산',lat:35.5384,lon:129.3114,region:'영남권'},
+  {id:13,name:'아산',lat:36.7898,lon:127.0022,region:'중부권'},
+  {id:14,name:'전주',lat:35.8242,lon:127.1480,region:'중부권'},
+  {id:15,name:'군산',lat:35.9677,lon:126.7370,region:'중부권'},
+  {id:16,name:'원주',lat:37.3422,lon:127.9202,region:'중부권'},
+  {id:17,name:'제주',lat:33.4996,lon:126.5312,region:'중부권'},
+];
+
+/* 기상청 날씨 아이콘 기준 (WMO → 기상청 분류) */
+function kmaWeather(code, dayFlag) {
+  const d = dayFlag ? 'd' : 'n';
+  const B = 'https://www.weather.go.kr/w/images/weather/icon/';
+  if (code===0)            return {label:'맑음',        icon:`${B}ico_wt${d}1.png`, fb:'☀️'};
+  if (code===1)            return {label:'구름조금',     icon:`${B}ico_wt${d}2.png`, fb:'🌤️'};
+  if (code===2)            return {label:'구름많음',     icon:`${B}ico_wt${d}3.png`, fb:'⛅'};
+  if (code===3)            return {label:'흐림',         icon:`${B}ico_wt${d}4.png`, fb:'☁️'};
+  if ([45,48].includes(code))              return {label:'안개',    icon:`${B}ico_wt05.png`, fb:'🌫️'};
+  if ([51,53,80].includes(code))           return {label:'소나기',  icon:`${B}ico_wt${d}6.png`, fb:'🌦️'};
+  if ([55,61,63,65,81,82].includes(code))  return {label:'비',      icon:`${B}ico_wt07.png`, fb:'🌧️'};
+  if ([66,67].includes(code))              return {label:'진눈깨비',icon:`${B}ico_wt09.png`, fb:'🌨️'};
+  if ([71,73,75,77,85,86].includes(code))  return {label:'눈',      icon:`${B}ico_wt08.png`, fb:'❄️'};
+  if ([95,96,99].includes(code))           return {label:'뇌우',    icon:`${B}ico_wt10.png`, fb:'⛈️'};
+  return {label:'알 수 없음', icon:'', fb:'🌡️'};
+}
+
+/* 일출/일몰 단순 추정 (위도 기반) */
+function isDaytime() {
+  const h = new Date().getHours();
+  return h >= 6 && h < 20;
+}
+
+/* ── STATE ── */
+let weatherData = {};
+let currentTab = '전체';
+let autoTimer = null;
+let countdownTimer = null;
+let intervalSec = 300;
+let countdown = 0;
+let modalFactory = null;
+let histChart = null;
+let histPageSize = 14;
+let histAllRows = [];
+let histPage = 0;
+
+/* ── REALTIME ── */
+async function fetchOne(f) {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${f.lat}&longitude=${f.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weathercode&wind_speed_unit=ms&timezone=Asia%2FSeoul`;
+  const r = await fetch(url);
+  const d = await r.json();
+  return {id:f.id, ...d.current};
+}
+
+async function loadAll(manual) {
+  if (manual) {
+    document.getElementById('grid-area').innerHTML = '<div class="loading-state"><div class="spinner"></div><p style="font-size:13px;color:var(--text3)">날씨 정보를 불러오는 중...</p></div>';
+    document.getElementById('summary-area').style.display = 'none';
+  }
+  try {
+    const results = await Promise.all(FACTORIES.map(f => fetchOne(f)));
+    results.forEach(r => { weatherData[r.id] = r; });
+    const now = new Date();
+    document.getElementById('last-update-txt').textContent =
+      `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} 기준`;
+    renderGrid();
+  } catch(e) {
+    document.getElementById('grid-area').innerHTML = '<div class="err-msg">날씨 데이터를 불러오지 못했습니다.<br>인터넷 연결을 확인해주세요.</div>';
+  }
+}
+
+function renderGrid() {
+  const list = currentTab === '전체' ? FACTORIES : FACTORIES.filter(f => f.region === currentTab);
+  const temps = list.map(f => weatherData[f.id]?.temperature_2m).filter(t => t !== undefined);
+  if (temps.length) {
+    const mx = Math.max(...temps), mn = Math.min(...temps), av = temps.reduce((a,b)=>a+b,0)/temps.length;
+    document.getElementById('s-max').textContent = `${Math.round(mx)}°C`;
+    document.getElementById('s-min').textContent = `${Math.round(mn)}°C`;
+    document.getElementById('s-avg').textContent = `${av.toFixed(1)}°C`;
+    const rainNames = list.filter(f => {
+      const w = weatherData[f.id];
+      return w && (w.precipitation > 0 || [51,53,55,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99].includes(w.weathercode));
+    }).map(f => f.name);
+    if (rainNames.length) {
+      document.getElementById('s-rain-card').style.display = '';
+      document.getElementById('s-rain-val').textContent = rainNames.join(', ');
+    } else {
+      document.getElementById('s-rain-card').style.display = 'none';
+    }
+    document.getElementById('summary-area').style.display = 'flex';
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  list.forEach(f => {
+    const w = weatherData[f.id];
+    const card = document.createElement('div');
+    card.className = 'card';
+    if (!w) {
+      card.innerHTML = `<div class="card-header"><span class="card-num">#${f.id}</span><span class="region-tag tag-${f.region}">${f.region}</span></div><div class="card-name">${f.name}</div><p style="font-size:12px;color:var(--text3)">데이터 없음</p>`;
+    } else {
+      const day = isDaytime();
+      const kw = kmaWeather(w.weathercode, day);
+      const temp = Math.round(w.temperature_2m);
+      const hum = Math.round(w.relative_humidity_2m);
+      const wind = (w.wind_speed_10m||0).toFixed(1);
+      const prec = (w.precipitation||0).toFixed(1);
+      const iconHtml = kw.icon
+        ? `<img class="card-icon" src="${kw.icon}" alt="${kw.label}" onerror="this.style.display='none';this.nextSibling.style.display='block'"><span class="card-icon-fb" style="display:none">${kw.fb}</span>`
+        : `<span class="card-icon-fb">${kw.fb}</span>`;
+      card.innerHTML = `
+        <div class="card-header"><span class="card-num">#${f.id}</span><span class="region-tag tag-${f.region}">${f.region}</span></div>
+        <div class="card-name">${f.name}</div>
+        <div class="card-main">${iconHtml}<div class="card-temp">${temp}<span>°C</span></div></div>
+        <div class="card-desc">${kw.label}</div>
+        <div class="card-meta">
+          <span class="meta-it"><svg viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 0-6 6c0 4 6 14 6 14s6-10 6-14a6 6 0 0 0-6-6z"/></svg>${hum}%</span>
+          <span class="meta-it"><svg viewBox="0 0 24 24"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>${wind}m/s</span>
+          <span class="meta-it"><svg viewBox="0 0 24 24"><line x1="8" y1="19" x2="8" y2="21"/><line x1="8" y1="13" x2="8" y2="15"/><line x1="16" y1="19" x2="16" y2="21"/><line x1="16" y1="13" x2="16" y2="15"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="12" y1="15" x2="12" y2="17"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>${prec}mm</span>
+        </div>
+        <button class="card-hist-btn" onclick="openModal(${f.id})">📅 과거 날씨 보기</button>`;
+    }
+    grid.appendChild(card);
+  });
+
+  document.getElementById('grid-area').innerHTML = '';
+  document.getElementById('grid-area').appendChild(grid);
+}
+
+function setTab(region, btn) {
+  currentTab = region;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  if (Object.keys(weatherData).length > 0) renderGrid();
+}
+
+/* ── AUTO REFRESH ── */
+function changeInterval() {
+  intervalSec = parseInt(document.getElementById('interval-sel').value);
+  clearInterval(autoTimer);
+  clearInterval(countdownTimer);
+  const prog = document.getElementById('prog-fill');
+  const label = document.getElementById('live-label');
+  if (intervalSec === 0) {
+    label.textContent = '수동 갱신';
+    prog.style.width = '0%';
+    prog.style.transition = 'none';
+    return;
+  }
+  const sel = document.getElementById('interval-sel');
+  label.textContent = sel.options[sel.selectedIndex].text;
+  countdown = intervalSec;
+  prog.style.transition = 'none';
+  prog.style.width = '0%';
+  setTimeout(() => { prog.style.transition = 'width 1s linear'; }, 50);
+
+  countdownTimer = setInterval(() => {
+    countdown--;
+    const pct = Math.round((1 - countdown / intervalSec) * 100);
+    prog.style.width = pct + '%';
+    if (countdown <= 0) {
+      countdown = intervalSec;
+      prog.style.transition = 'none';
+      prog.style.width = '0%';
+      setTimeout(() => { prog.style.transition = 'width 1s linear'; }, 50);
+      loadAll(false);
+    }
+  }, 1000);
+}
+
+/* ── MODAL ── */
+function openModal(factoryId) {
+  modalFactory = FACTORIES.find(f => f.id === factoryId);
+  document.getElementById('modal-title').textContent = `${modalFactory.name} 공장 과거 날씨`;
+  document.getElementById('modal-sub').textContent = `${modalFactory.region} · 위도 ${modalFactory.lat} 경도 ${modalFactory.lon}`;
+  // default: last 7 days
+  const to = new Date();
+  const from = new Date(); from.setDate(from.getDate() - 7);
+  document.getElementById('date-to').value = fmtDate(to);
+  document.getElementById('date-from').value = fmtDate(from);
+  document.getElementById('hist-result').innerHTML = '<p style="text-align:center;color:var(--text3);font-size:13px;padding:24px 0">조회 버튼을 눌러주세요.</p>';
+  if (histChart) { histChart.destroy(); histChart = null; }
+  document.getElementById('hist-modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  // auto fetch
+  fetchHistory();
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('hist-modal')) return;
+  document.getElementById('hist-modal').classList.remove('open');
+  document.body.style.overflow = '';
+  if (histChart) { histChart.destroy(); histChart = null; }
+}
+
+function fmtDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function setQuick(days, btn) {
+  document.querySelectorAll('.qd-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  const to = new Date();
+  const from = new Date(); from.setDate(from.getDate() - days);
+  document.getElementById('date-to').value = fmtDate(to);
+  document.getElementById('date-from').value = fmtDate(from);
+  fetchHistory();
+}
+
+async function fetchHistory() {
+  if (!modalFactory) return;
+  const from = document.getElementById('date-from').value;
+  const to   = document.getElementById('date-to').value;
+  if (!from || !to) { alert('날짜를 선택해주세요.'); return; }
+  if (from > to) { alert('시작일이 종료일보다 늦을 수 없습니다.'); return; }
+
+  document.getElementById('hist-result').innerHTML = '<div class="loading-state"><div class="spinner"></div><p style="font-size:13px;color:var(--text3)">과거 데이터 조회 중...</p></div>';
+  if (histChart) { histChart.destroy(); histChart = null; }
+
+  const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${modalFactory.lat}&longitude=${modalFactory.lon}`
+    + `&start_date=${from}&end_date=${to}`
+    + `&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,windspeed_10m_max,weathercode`
+    + `&wind_speed_unit=ms&timezone=Asia%2FSeoul`;
+
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    renderHistory(data.daily, from, to);
+  } catch(e) {
+    document.getElementById('hist-result').innerHTML = '<div class="err-msg">과거 데이터를 불러오지 못했습니다.</div>';
+  }
+}
+
+function renderHistory(daily, from, to) {
+  if (!daily || !daily.time || daily.time.length === 0) {
+    document.getElementById('hist-result').innerHTML = '<div class="err-msg">해당 기간의 데이터가 없습니다.</div>';
+    return;
+  }
+
+  const dates = daily.time;
+  const tMax = daily.temperature_2m_max;
+  const tMin = daily.temperature_2m_min;
+  const tMean = daily.temperature_2m_mean;
+  const prec = daily.precipitation_sum;
+  const wind = daily.windspeed_10m_max;
+  const codes = daily.weathercode;
+
+  // build rows
+  histAllRows = dates.map((d,i) => ({
+    date: d, tMax: tMax[i], tMin: tMin[i], tMean: tMean[i],
+    prec: prec[i], wind: wind[i], code: codes[i]
+  }));
+  histPage = 0;
+
+  const container = document.createElement('div');
+
+  /* Chart */
+  const chartWrap = document.createElement('div');
+  chartWrap.className = 'chart-wrap';
+  const canvas = document.createElement('canvas');
+  canvas.id = 'hist-chart';
+  chartWrap.appendChild(canvas);
+
+  const legend = document.createElement('div');
+  legend.className = 'chart-legend';
+  legend.innerHTML = `
+    <span class="legend-item"><span class="legend-dot" style="background:#e05c5c"></span>최고 기온</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#1a6fd4"></span>최저 기온</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#8bc4f5;width:12px;height:5px;border-radius:2px"></span>강수량</span>`;
+
+  container.appendChild(chartWrap);
+  container.appendChild(legend);
+
+  /* Table */
+  const tblWrap = document.createElement('div');
+  tblWrap.className = 'hist-table-wrap';
+  tblWrap.id = 'hist-table-wrap';
+  container.appendChild(tblWrap);
+
+  const paging = document.createElement('div');
+  paging.className = 'paging';
+  paging.id = 'hist-paging';
+  container.appendChild(paging);
+
+  document.getElementById('hist-result').innerHTML = '';
+  document.getElementById('hist-result').appendChild(container);
+
+  /* Draw chart */
+  const labels = dates.map(d => d.slice(5));
+  const ctx = document.getElementById('hist-chart').getContext('2d');
+  histChart = new Chart(ctx, {
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'line', label: '최고 기온(°C)', data: tMax,
+          borderColor: '#e05c5c', backgroundColor: 'rgba(224,92,92,.08)',
+          borderWidth: 2, pointRadius: dates.length > 60 ? 0 : 3,
+          tension: .3, yAxisID: 'yTemp'
+        },
+        {
+          type: 'line', label: '최저 기온(°C)', data: tMin,
+          borderColor: '#1a6fd4', backgroundColor: 'rgba(26,111,212,.06)',
+          borderWidth: 2, pointRadius: dates.length > 60 ? 0 : 3,
+          tension: .3, yAxisID: 'yTemp'
+        },
+        {
+          type: 'bar', label: '강수량(mm)', data: prec,
+          backgroundColor: 'rgba(139,196,245,.7)',
+          borderColor: 'rgba(26,111,212,.3)', borderWidth: 0,
+          yAxisID: 'yRain'
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: {
+          title: (items) => items[0].label,
+          label: (item) => {
+            if (item.datasetIndex === 2) return ` 강수 ${(item.raw||0).toFixed(1)}mm`;
+            return ` ${item.dataset.label.split('(')[0]} ${item.raw !== null ? Math.round(item.raw) : '—'}°C`;
+          }
+        }
+      }},
+      scales: {
+        x: { grid: { color: 'rgba(0,0,0,.04)' }, ticks: { font: { size: 11 }, maxTicksLimit: 12 } },
+        yTemp: { position: 'left', grid: { color: 'rgba(0,0,0,.04)' }, ticks: { font: { size: 11 }, callback: v => v+'°' } },
+        yRain: { position: 'right', grid: { display: false }, ticks: { font: { size: 11 }, callback: v => v+'mm' } }
+      }
+    }
+  });
+
+  /* Draw table */
+  drawHistTable();
+}
+
+function drawHistTable() {
+  const total = histAllRows.length;
+  const totalPages = Math.ceil(total / histPageSize);
+  const start = histPage * histPageSize;
+  const rows = histAllRows.slice(start, start + histPageSize);
+
+  let html = `<table class="hist-table">
+    <thead><tr>
+      <th>날짜</th><th>날씨</th><th>최고(°C)</th><th>최저(°C)</th><th>평균(°C)</th><th>강수(mm)</th><th>최대풍속(m/s)</th>
+    </tr></thead><tbody>`;
+
+  rows.forEach(r => {
+    const kw = kmaWeather(r.code || 0, true);
+    const iconHtml = kw.icon
+      ? `<img class="kma-icon" src="${kw.icon}" alt="${kw.label}" onerror="this.style.display='none';this.nextSibling.style.display='inline'"><span class="kma-icon-fb" style="display:none">${kw.fb}</span>`
+      : `<span class="kma-icon-fb">${kw.fb}</span>`;
+    html += `<tr>
+      <td>${r.date}</td>
+      <td style="display:flex;align-items:center;gap:6px">${iconHtml} ${kw.label}</td>
+      <td style="color:#c0392b;font-weight:600">${r.tMax !== null ? Math.round(r.tMax) : '—'}</td>
+      <td style="color:#1a6fd4;font-weight:600">${r.tMin !== null ? Math.round(r.tMin) : '—'}</td>
+      <td>${r.tMean !== null ? r.tMean.toFixed(1) : '—'}</td>
+      <td>${r.prec !== null ? r.prec.toFixed(1) : '—'}</td>
+      <td>${r.wind !== null ? r.wind.toFixed(1) : '—'}</td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  document.getElementById('hist-table-wrap').innerHTML = html;
+
+  /* Paging */
+  const pag = document.getElementById('hist-paging');
+  pag.innerHTML = '';
+  if (totalPages <= 1) return;
+
+  const prev = document.createElement('button');
+  prev.className = 'page-btn'; prev.textContent = '‹'; prev.disabled = histPage === 0;
+  prev.onclick = () => { histPage--; drawHistTable(); };
+  pag.appendChild(prev);
+
+  for (let i = 0; i < totalPages; i++) {
+    if (totalPages > 8 && Math.abs(i - histPage) > 2 && i !== 0 && i !== totalPages - 1) {
+      if (i === 1 || i === totalPages - 2) { const sp = document.createElement('span'); sp.textContent = '…'; sp.style.cssText = 'font-size:12px;color:var(--text3);padding:0 4px'; pag.appendChild(sp); }
+      continue;
+    }
+    const btn = document.createElement('button');
+    btn.className = 'page-btn' + (i === histPage ? ' active' : '');
+    btn.textContent = i + 1;
+    btn.onclick = ((pg) => () => { histPage = pg; drawHistTable(); })(i);
+    pag.appendChild(btn);
+  }
+
+  const next = document.createElement('button');
+  next.className = 'page-btn'; next.textContent = '›'; next.disabled = histPage >= totalPages - 1;
+  next.onclick = () => { histPage++; drawHistTable(); };
+  pag.appendChild(next);
+}
+
+/* ── INIT ── */
+loadAll(true);
+changeInterval();
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+</script>
+</body>
+</html>
